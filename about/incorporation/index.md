@@ -15,7 +15,7 @@ Non-profit IRS 501(c)(3) status [Letter of Determination](/assets/documents/tdwg
 
 Our employer identification number (EIN) is redacted in this copy. Contact the [secretariat](mailto:secretariat@tdwg.org) if a copy with our EIN is required.
 
-State of California [Certification of non-profit incorporation](https://static.tdwg.org/documents/tdwg_ca-nonprofit-incorporation.pdf)
+State of California [Articles of Incorporation](https://static.tdwg.org/documents/tdwg_ca-nonprofit-incorporation.pdf)
 
 ## European Union (Netherlands)
 
