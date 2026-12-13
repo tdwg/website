@@ -1,0 +1,54 @@
+    <div class="portal-layout">
+      <section class="introduction" aria-labelledby="portal-title">
+        <h1 id="portal-title">Secure document upload</h1>
+        <div class="template">
+          <h2>Before you upload</h2>
+          <p>Download and complete the payment request form and save as a PDF or Word document.</p>
+          <button type="button" class="btn btn-primary template-link">
+            <i class="fa-solid fa-download me-2" aria-hidden="true"></i><span class="template-link-text">Download payment request form</span>
+          </button>
+          <p class="status" id="download-status" role="status"></p>
+          <h3 class="h5 mt-4 mb-2">Receipts</h3>
+          <p>Include receipts for expenses of $75 USD or more, except tips and tolls. For smaller expenses, list the date, amount, vendor, and purpose on the form.</p>
+          <h3 class="h5 mt-4 mb-2">Submission deadlines</h3>
+          <p>Submit travel-related reimbursement requests within two months of the start of the meeting or activity.</p>
+          <p>Submit other reimbursement requests within 30 days of incurring expenses. For other monetary awards, follow the award terms.</p>
+          <!-- Link the policy once it is published. -->
+          <p>See <strong>TDWG Accounting and Financial Policies</strong> for full details.</p>
+        </div>
+      </section>
+
+      <section aria-labelledby="submission-title">
+        <form class="upload-card" id="documents" novalidate>
+          <div class="card-heading">
+            <h2 id="submission-title">Submit documents</h2>
+            <p>Attach your completed form and any receipts.</p>
+          </div>
+          <div class="field">
+            <label class="field-title" for="payment-form">Payment request form* <span>Required</span></label>
+            <div class="dropzone" data-zone="form">
+              <input type="file" id="payment-form" accept=".pdf,.docx" required aria-describedby="form-types">
+              <span><i class="fa-solid fa-upload me-2 text-primary-emphasis" aria-hidden="true"></i><strong>Choose completed form</strong><span class="drop-hint"> or drop it here</span></span>
+              <small id="form-types">PDF or DOCX · Up to 5 MB</small>
+            </div>
+            <ul class="file-list" id="form-files" aria-label="Selected payment request form"></ul>
+          </div>
+
+          <div class="field">
+            <label class="field-title" for="receipts">Receipts <span>If applicable</span></label>
+            <div class="dropzone" data-zone="receipts">
+              <input type="file" id="receipts" accept=".pdf,.jpg,.jpeg,.png" multiple aria-describedby="receipt-types">
+              <span><i class="fa-solid fa-upload me-2 text-primary-emphasis" aria-hidden="true"></i><strong>Choose receipts</strong><span class="drop-hint"> or drop them here</span></span>
+              <small id="receipt-types">PDF, JPG, or PNG · Up to 10 files, 5 MB each</small>
+            </div>
+            <ul class="file-list" id="receipt-files" aria-label="Selected receipts"></ul>
+          </div>
+
+          <p class="status" id="upload-status" role="status"></p>
+          <button class="submit" type="submit" disabled>Upload documents</button>
+        </form>
+        <p class="connection-note text-center text-body-secondary mt-2 mb-0">
+          <i class="fa-solid fa-lock text-success me-2" aria-hidden="true"></i>Secure SSL encrypted connection
+        </p>
+      </section>
+    </div>

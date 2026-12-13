@@ -1,0 +1,67 @@
+---
+layout: null
+title: Secure Document Upload
+description: >
+  Securely submit payment requests and supporting documents.
+permalink: /secure-upload/
+sitemap: false
+background:
+  img: https://inaturalist-open-data.s3.amazonaws.com/photos/622584618/original.jpg
+  by: Chandra Earl
+upload_api_origin: "https://tdwg-secure-upload-213195528193.us-central1.run.app"
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex, nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self' {{ page.upload_api_origin | escape }}; base-uri 'none'; form-action 'none'">
+  <title>Secure Document Upload - {{ site.title }}</title>
+  <link rel="icon" href="{{ '/favicon.ico' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/theme/css/main.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/assets/theme/css/fontawesome-all.min.css' | relative_url }}">
+  <link rel="stylesheet" href="{{ '/secure-upload/portal.css' | relative_url }}">
+  <script src="{{ '/secure-upload/portal.js' | relative_url }}?v={{ site.time | date: '%s' }}" defer></script>
+  <script src="{{ '/assets/theme/js/popper.min.js' | relative_url }}" defer></script>
+  <script src="{{ '/assets/theme/js/bootstrap.min.js' | relative_url }}" defer></script>
+</head>
+<body>
+  {% include navbar.html %}
+
+  <main>
+    {% capture header_markup %}{% include header.html %}{% endcapture %}
+    {{ header_markup
+      | replace_first: 'class="header bg-no-image"', 'class="header bg-image"'
+      | replace_first: '<h1>', '<h1 class="d-flex align-items-center justify-content-center gap-3"><i class="fa-solid fa-lock fa-sm flex-shrink-0" aria-hidden="true"></i> ' }}
+    <div class="container content">
+      <div class="col-md-10 mx-auto" id="portal-content" data-api-origin="{{ page.upload_api_origin | escape }}">
+        <section class="text-start py-3" aria-labelledby="portal-title">
+          <h2 class="text-secondary" id="portal-title">Use your private upload link</h2>
+          <p class="lead fw-normal" id="invitation-status" role="status">Each request has its own secure upload link. Please open the one provided to you.</p>
+          <div class="d-flex flex-wrap align-items-center gap-3">
+            <p class="invitation-help mb-0">Can’t find your link?</p>
+            <a class="btn btn-primary" href="mailto:treasurer@tdwg.org"><i class="fa-solid fa-envelope me-2" aria-hidden="true"></i>Contact us</a>
+          </div>
+          <noscript><p class="mt-3 mb-0">Enable JavaScript in your browser to use the document upload page.</p></noscript>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  {% capture footer_markup %}{% include footer.html %}{% endcapture %}
+  {{ footer_markup | split: '</footer>' | first }}</footer>
+
+  <template id="upload-form-template">
+    {% include_relative _form.html %}
+  </template>
+
+  {% assign serve_origin = site.url | split: ':' %}
+  {% if jekyll.environment == "development" and serve_origin[0] == "http" %}
+    {% if serve_origin[1] == "//localhost" or serve_origin[1] == "//127.0.0.1" %}
+      {% include_relative _preview.html %}
+    {% endif %}
+  {% endif %}
+</body>
+</html>
