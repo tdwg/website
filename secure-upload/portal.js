@@ -234,12 +234,13 @@ function bindUploadForm(request, maxFileBytes, preview = false) {
     if (submit.disabled) return;
 
     uploading = true;
+    status.removeAttribute("data-error");
     render();
     const allFiles = [...groups.form.files, ...groups.receipts.files];
     try {
       for (const [index, item] of allFiles.entries()) {
         if (item.saved) continue;
-        setStatus(`Uploading file ${index + 1} of ${allFiles.length}…`);
+        showLoading(status, `Uploading file ${index + 1} of ${allFiles.length}…`);
         try {
           await uploadFile(item);
           render();
