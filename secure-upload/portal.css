@@ -1,0 +1,170 @@
+main > .header {
+  background-color: var(--bs-secondary);
+  background-image: url("header.webp");
+  background-position: center 36%;
+}
+
+main > .header h1 { color: var(--bs-white); }
+
+main > .header:has(+ .development-preview-banner) { margin-bottom: 0; }
+
+#portal-content .invitation-help { font-size: 1.125rem; }
+
+#portal-content .spinner-border-sm { --bs-spinner-border-width: .1em; }
+
+#portal-content .portal-layout {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 2rem;
+}
+
+#portal-content .file-list button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--bs-link-color);
+  text-align: left;
+  cursor: pointer;
+}
+
+#portal-content .file-list button:hover {
+  color: var(--bs-link-hover-color);
+  text-decoration: underline;
+}
+
+#portal-content .upload-card {
+  border: 1px solid var(--bs-border-color);
+  border-radius: var(--bs-border-radius);
+  padding: clamp(1rem, 3vw, 1.5rem);
+}
+
+#portal-content .connection-note { font-size: .8125rem; }
+
+#portal-content .card-heading {
+  margin-bottom: 1.25rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--bs-border-color);
+}
+
+#portal-content .card-heading p {
+  margin-bottom: 0;
+  color: var(--bs-secondary-color);
+}
+
+#portal-content .field + .field { margin-top: 1rem; }
+
+#portal-content .field-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: .25rem .5rem;
+  align-items: baseline;
+  margin-bottom: .5rem;
+  font-weight: 600;
+}
+
+#portal-content :is(.field-title span, .file-state) {
+  color: var(--bs-secondary-color);
+  font-size: .875em;
+  font-weight: normal;
+}
+
+#portal-content .dropzone {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: .25rem;
+  padding: 1rem .75rem;
+  border: 1px dashed var(--bs-secondary-color);
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-tertiary-bg);
+  color: var(--bs-secondary-color);
+  text-align: center;
+}
+
+#portal-content .dropzone:is(:hover, :focus-within, .dragging) {
+  border-color: var(--bs-primary);
+  background: var(--bs-primary-bg-subtle);
+}
+
+#portal-content .dropzone:focus-within,
+#portal-content button:focus-visible {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: 2px;
+}
+
+#portal-content .dropzone strong {
+  color: var(--bs-primary-text-emphasis);
+  text-decoration: underline;
+}
+
+#portal-content .dropzone input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+
+#portal-content .dropzone input:disabled { cursor: default; }
+
+#portal-content .file-list {
+  display: grid;
+  gap: .375rem;
+  margin: .5rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+#portal-content :is(.file-list, .status):empty { display: none; }
+
+#portal-content .file-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .75rem;
+  padding: .5rem .75rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-tertiary-bg);
+  font-size: .875rem;
+}
+
+#portal-content .file-name { overflow-wrap: anywhere; }
+#portal-content .file-list button, #portal-content .file-state { flex: none; }
+
+#portal-content .status {
+  margin-block: .75rem 0;
+  padding: .5rem .75rem;
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-primary-bg-subtle);
+  color: var(--bs-primary-text-emphasis);
+}
+
+#portal-content .status[data-error] {
+  background: var(--bs-danger-bg-subtle);
+  color: var(--bs-danger-text-emphasis);
+}
+
+#portal-content .submit {
+  width: 100%;
+  margin-top: 1rem;
+  padding: .5rem 1rem;
+  border: 1px solid transparent;
+  border-radius: var(--bs-border-radius);
+  background: var(--bs-primary);
+  color: var(--bs-white);
+  cursor: pointer;
+}
+
+#portal-content .submit:enabled:hover { background: var(--bs-link-hover-color); }
+#portal-content .submit:disabled { opacity: .65; cursor: default; }
+
+@media (max-width: 767.98px) {
+  #portal-content .portal-layout { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (max-width: 480px) {
+  #portal-content .drop-hint { display: none; }
+}

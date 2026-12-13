@@ -1,0 +1,294 @@
+"use strict";
+
+const content = document.querySelector("#portal-content");
+const uploadForm = document.querySelector("#upload-form-template");
+const lockedPage = content.firstElementChild.cloneNode(true);
+const lockedTitle = document.title;
+let activeSession;
+let previewBanner;
+
+function showLoading(status, message) {
+  const spinner = document.createElement("span");
+  spinner.className = "spinner-border spinner-border-sm me-2";
+  spinner.setAttribute("aria-hidden", "true");
+  status.replaceChildren(spinner, message);
+}
+
+async function openPortal() {
+  const url = new URL(location.href);
+  const local = ["127.0.0.1", "localhost"].includes(location.hostname);
+  const preview = document.querySelector("#local-upload-preview");
+  if (url.hash === "#preview" && local && preview) {
+    openPreview(preview);
+    return;
+  }
+  if (previewBanner) {
+    previewBanner.remove();
+    previewBanner = null;
+    content.replaceChildren(lockedPage.cloneNode(true));
+    document.title = lockedTitle;
+  }
+  const keys = [...url.searchParams.getAll("key"), ...new URLSearchParams(url.hash.slice(1)).getAll("key")];
+  if (!keys.length) return;
+  history.replaceState(null, "", url.pathname);
+  activeSession?.abort();
+  const controller = new AbortController();
+  const { signal } = controller;
+  activeSession = controller;
+  content.replaceChildren(lockedPage.cloneNode(true));
+  document.title = lockedTitle;
+  if (keys.length !== 1 || !/^[A-Za-z0-9_-]{1,200}$/.test(keys[0])) return;
+
+  const status = document.querySelector("#invitation-status");
+  showLoading(status, "Checking your invitation…");
+  try {
+    const apiOrigin = new URL(content.dataset.apiOrigin);
+    const localApi = local && apiOrigin.hostname === location.hostname;
+    if (apiOrigin.protocol !== "https:" && !localApi) throw new Error("Invalid upload service.");
+    const response = await requestApi(apiOrigin, "/api/session", { method: "POST", body: keys[0], signal });
+    if (!response.ok) {
+      status.textContent = response.status === 404
+        ? "This upload link is invalid or no longer available."
+        : "The upload service is temporarily unavailable. Please try again.";
+      return;
+    }
+    const { session, maxFileBytes } = await response.json();
+    if (signal.aborted) return;
+    content.replaceChildren(uploadForm.content.cloneNode(true));
+    document.title = "Secure Document Upload - TDWG";
+    bindUploadForm((path, options = {}) => requestApi(apiOrigin, path, {
+      ...options,
+      headers: { ...options.headers, "X-TDWG-Session": session },
+      signal,
+    }), maxFileBytes);
+  } catch {
+    if (!signal.aborted) status.textContent = "The upload service is temporarily unavailable. Please try again.";
+  }
+}
+
+function openPreview(preview) {
+  activeSession?.abort();
+  if (!previewBanner) {
+    previewBanner = document.createElement("div");
+    previewBanner.className = "development-preview-banner bg-primary-subtle text-primary-emphasis text-center fw-semibold py-2 mb-4";
+    previewBanner.textContent = "Development Preview";
+    content.parentElement.before(previewBanner);
+  }
+  content.replaceChildren(uploadForm.content.cloneNode(true));
+  content.querySelector(".template-link-text").textContent = "Download sample payment form";
+  bindUploadForm(async (path) => {
+    if (path === "/api/ticket") return Response.json({ ticket: "preview" });
+    if (path === "/api/file") return Response.json({ saved: true });
+    const bytes = Uint8Array.from(atob(preview.dataset.samplePdf), (char) => char.charCodeAt(0));
+    return new Response(bytes, { headers: { "Content-Type": "application/pdf" } });
+  }, 5_000_000, true);
+}
+
+function requestApi(origin, path, options = {}) {
+  const timeout = AbortSignal.timeout(90_000);
+  return fetch(new URL(path, origin), {
+    ...options,
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer",
+    signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
+  });
+}
+
+function bindUploadForm(request, maxFileBytes, preview = false) {
+  const form = document.querySelector("#documents");
+  const submit = form.querySelector(".submit");
+  const status = document.querySelector("#upload-status");
+  const groups = {
+    form: {
+      files: [],
+      input: document.querySelector("#payment-form"),
+      list: document.querySelector("#form-files"),
+      extensions: /\.(pdf|docx)$/i,
+      limit: 1,
+    },
+    receipts: {
+      files: [],
+      input: document.querySelector("#receipts"),
+      list: document.querySelector("#receipt-files"),
+      extensions: /\.(pdf|jpe?g|png)$/i,
+      limit: 10,
+    },
+  };
+  let uploading = false;
+
+  function setStatus(message, isError = false) {
+    status.toggleAttribute("data-error", isError);
+    status.textContent = message;
+  }
+
+  function render() {
+    for (const group of Object.values(groups)) {
+      group.input.disabled = uploading || (group === groups.form && group.files[0]?.saved);
+      group.list.replaceChildren();
+      for (const item of group.files) {
+        const row = document.createElement("li");
+        const name = document.createElement("span");
+        name.className = "file-name";
+        name.textContent = item.file.name;
+        row.append(name);
+        if (item.saved || uploading) {
+          const state = document.createElement("span");
+          state.className = "file-state";
+          state.textContent = item.saved ? "Uploaded" : "Pending";
+          row.append(state);
+        } else {
+          const remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "Remove";
+          remove.setAttribute("aria-label", `Remove ${item.file.name}`);
+          remove.addEventListener("click", () => {
+            group.files = group.files.filter((candidate) => candidate !== item);
+            setStatus("");
+            render();
+            group.input.focus();
+          });
+          row.append(remove);
+        }
+        group.list.append(row);
+      }
+    }
+    const pending = [...groups.form.files, ...groups.receipts.files].some((item) => !item.saved);
+    submit.disabled = uploading || !groups.form.files.length || !pending;
+    submit.textContent = uploading ? "Uploading…" : "Upload documents";
+  }
+
+  function addFiles(group, files) {
+    if (group.input.disabled || !files.length) return;
+
+    const selected = group === groups.form ? [] : [...group.files];
+    const errors = [];
+    for (const file of files) {
+      if (!group.extensions.test(file.name)) {
+        errors.push(`${file.name} has an unsupported file type.`);
+        continue;
+      }
+      if (!file.size || file.size > maxFileBytes) {
+        errors.push(`${file.name} must be between 1 byte and 5 MB.`);
+        continue;
+      }
+      if (selected.length === group.limit) {
+        errors.push(group === groups.form ? "Attach one payment request form." : "Attach up to 10 receipts.");
+        break;
+      }
+      selected.push({ file, ticket: null, saved: false });
+    }
+    if (selected.length) group.files = selected;
+    setStatus(errors.join(" "), errors.length > 0);
+    render();
+  }
+
+  for (const region of document.querySelectorAll("[data-zone]")) {
+    const group = groups[region.dataset.zone];
+    group.input.addEventListener("change", () => {
+      addFiles(group, group.input.files);
+      group.input.value = "";
+    });
+    region.addEventListener("dragover", (event) => {
+      event.preventDefault();
+      region.classList.toggle("dragging", !group.input.disabled);
+      event.dataTransfer.dropEffect = group.input.disabled ? "none" : "copy";
+    });
+    region.addEventListener("dragleave", () => region.classList.remove("dragging"));
+    region.addEventListener("drop", (event) => {
+      event.preventDefault();
+      region.classList.remove("dragging");
+      addFiles(group, event.dataTransfer.files);
+    });
+  }
+
+  async function post(path, headers, body) {
+    const response = await request("/api/" + path, {
+      method: "POST",
+      headers,
+      body,
+    });
+    const result = await response.json().catch(() => null);
+    if (!response.ok || !result) {
+      throw new Error(result?.message || "The upload service could not confirm this file. Please retry.");
+    }
+    return result;
+  }
+
+  async function uploadFile(item) {
+    if (!item.ticket) {
+      const result = await post("ticket");
+      item.ticket = result.ticket;
+    }
+    const result = await post("file", {
+      "Content-Type": "application/octet-stream",
+      "X-TDWG-Ticket": item.ticket,
+      "X-TDWG-Filename": encodeURIComponent(item.file.name),
+    }, item.file);
+    if (!result.saved) throw new Error("The upload service could not confirm this file. Please retry.");
+    item.saved = true;
+  }
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (submit.disabled) return;
+
+    uploading = true;
+    render();
+    const allFiles = [...groups.form.files, ...groups.receipts.files];
+    try {
+      for (const [index, item] of allFiles.entries()) {
+        if (item.saved) continue;
+        setStatus(`Uploading file ${index + 1} of ${allFiles.length}…`);
+        try {
+          await uploadFile(item);
+          render();
+        } catch (error) {
+          const reason = error.name === "TimeoutError" || error instanceof TypeError
+            ? "The connection was interrupted. Please retry."
+            : error.message;
+          setStatus(`${item.file.name} · ${reason}`, true);
+          return;
+        }
+      }
+      if (preview) setStatus("Sample upload complete. No files were sent.");
+      else setStatus(allFiles.length === 1 ? "Your payment request was uploaded." : "Your documents were uploaded.");
+    } finally {
+      uploading = false;
+      render();
+    }
+  });
+
+  const download = document.querySelector(".template-link");
+  const downloadStatus = document.querySelector("#download-status");
+  download.addEventListener("click", async () => {
+    download.disabled = true;
+    downloadStatus.removeAttribute("data-error");
+    showLoading(downloadStatus, "Preparing...");
+    try {
+      const response = await request("/api/payment-request.docx");
+      if (!response.ok) {
+        const result = await response.json().catch(() => null);
+        throw new Error(result?.message || "The payment form is temporarily unavailable.");
+      }
+      const file = await response.blob();
+      const url = URL.createObjectURL(file);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = preview ? "TDWG-Sample-Payment-Form.pdf" : "TDWG-Payment-Request-Form.docx";
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+      downloadStatus.textContent = "";
+    } catch (error) {
+      downloadStatus.setAttribute("data-error", "");
+      downloadStatus.textContent = error instanceof TypeError ? "The payment form is temporarily unavailable." : error.message;
+    } finally {
+      download.disabled = false;
+    }
+  });
+}
+
+window.addEventListener("hashchange", openPortal);
+void openPortal();
