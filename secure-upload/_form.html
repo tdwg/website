@@ -25,6 +25,20 @@
             <p>Attach your completed form and any receipts.</p>
           </div>
           <div class="field">
+            <div class="row g-2">
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold" for="given-name">Given name*</label>
+                <input class="form-control" type="text" id="given-name" name="givenName" autocomplete="given-name" maxlength="100" required>
+              </div>
+              <div class="col-sm-6">
+                <label class="form-label fw-semibold" for="family-name">Family name*</label>
+                <input class="form-control" type="text" id="family-name" name="familyName" autocomplete="family-name" maxlength="100" required>
+              </div>
+            </div>
+            <label class="form-label fw-semibold mt-3" for="confirmation-email">Email address*</label>
+            <input class="form-control" type="email" id="confirmation-email" name="email" autocomplete="email" maxlength="254" required>
+          </div>
+          <div class="field">
             <label class="field-title" for="payment-form">Payment request form* <span>Required</span></label>
             <div class="dropzone" data-zone="form">
               <input type="file" id="payment-form" accept=".pdf,.docx" required aria-describedby="form-types">

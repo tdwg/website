@@ -57,6 +57,17 @@ upload_api_origin: "https://tdwg-secure-upload-213195528193.us-central1.run.app"
     {% include_relative _form.html %}
   </template>
 
+  <template id="upload-success-template">
+    <section class="text-start py-3" aria-labelledby="success-title">
+      <h2 class="text-secondary" id="success-title" tabindex="-1"><i class="fa-solid fa-circle-check text-success me-2" aria-hidden="true"></i>Documents submitted successfully</h2>
+      <p class="lead fw-normal" id="success-message">Your documents have been received.</p>
+      <p id="confirmation-message" hidden></p>
+      <p id="spam-reminder" hidden>If you don’t see the email in your inbox, please check your spam or junk folder.</p>
+      <p>You can now close this page.</p>
+      <a class="btn btn-primary" href="{{ '/' | relative_url }}">Return to the TDWG website</a>
+    </section>
+  </template>
+
   {% assign serve_origin = site.url | split: ':' %}
   {% if jekyll.environment == "development" and serve_origin[0] == "http" %}
     {% if serve_origin[1] == "//localhost" or serve_origin[1] == "//127.0.0.1" %}
