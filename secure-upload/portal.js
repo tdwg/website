@@ -52,15 +52,16 @@ async function openPortal() {
         : "The upload service is temporarily unavailable. Please try again.";
       return;
     }
-    const { session, maxFileBytes } = await response.json();
+    const { session, maxFileBytes, confirmationTicket } = await response.json();
     if (signal.aborted) return;
+    if (!confirmationTicket) throw new Error("The submission service is unavailable.");
     content.replaceChildren(uploadForm.content.cloneNode(true));
     document.title = "Secure Document Upload - TDWG";
     bindUploadForm((path, options = {}) => requestApi(apiOrigin, path, {
       ...options,
       headers: { ...options.headers, "X-TDWG-Session": session },
       signal,
-    }), maxFileBytes);
+    }), maxFileBytes, confirmationTicket);
   } catch {
     if (!signal.aborted) status.textContent = "The upload service is temporarily unavailable. Please try again.";
   }
@@ -79,9 +80,10 @@ function openPreview(preview) {
   bindUploadForm(async (path) => {
     if (path === "/api/ticket") return Response.json({ ticket: "preview" });
     if (path === "/api/file") return Response.json({ saved: true });
+    if (path === "/api/complete") return Response.json({ confirmationSent: false });
     const bytes = Uint8Array.from(atob(preview.dataset.samplePdf), (char) => char.charCodeAt(0));
     return new Response(bytes, { headers: { "Content-Type": "application/pdf" } });
-  }, 5_000_000, true);
+  }, 5_000_000, "preview", true);
 }
 
 function requestApi(origin, path, options = {}) {
@@ -95,10 +97,11 @@ function requestApi(origin, path, options = {}) {
   });
 }
 
-function bindUploadForm(request, maxFileBytes, preview = false) {
+function bindUploadForm(request, maxFileBytes, confirmationTicket, preview = false) {
   const form = document.querySelector("#documents");
   const submit = form.querySelector(".submit");
   const status = document.querySelector("#upload-status");
+  const contactInputs = ["givenName", "familyName", "email"].map(name => form.elements.namedItem(name));
   const groups = {
     form: {
       files: [],
@@ -116,6 +119,7 @@ function bindUploadForm(request, maxFileBytes, preview = false) {
     },
   };
   let uploading = false;
+  let finalizing = false;
 
   function setStatus(message, isError = false) {
     status.toggleAttribute("data-error", isError);
@@ -123,8 +127,9 @@ function bindUploadForm(request, maxFileBytes, preview = false) {
   }
 
   function render() {
+    for (const input of contactInputs) input.disabled = uploading || finalizing;
     for (const group of Object.values(groups)) {
-      group.input.disabled = uploading || (group === groups.form && group.files[0]?.saved);
+      group.input.disabled = uploading || finalizing || (group === groups.form && group.files[0]?.saved);
       group.list.replaceChildren();
       for (const item of group.files) {
         const row = document.createElement("li");
@@ -153,10 +158,13 @@ function bindUploadForm(request, maxFileBytes, preview = false) {
         group.list.append(row);
       }
     }
-    const pending = [...groups.form.files, ...groups.receipts.files].some((item) => !item.saved);
-    submit.disabled = uploading || !groups.form.files.length || !pending;
-    submit.textContent = uploading ? "Uploading…" : "Upload documents";
+    const validContact = contactInputs.every(input => input.value.trim() && input.validity.valid);
+    submit.disabled = uploading || !groups.form.files.length || !validContact;
+    submit.textContent = uploading ? "Uploading…" : finalizing ? "Complete submission" : "Upload documents";
   }
+
+  for (const input of contactInputs) input.addEventListener("input", render);
+  render();
 
   function addFiles(group, files) {
     if (group.input.disabled || !files.length) return;
@@ -252,11 +260,42 @@ function bindUploadForm(request, maxFileBytes, preview = false) {
           return;
         }
       }
-      if (preview) setStatus("Sample upload complete. No files were sent.");
-      else setStatus(allFiles.length === 1 ? "Your payment request was uploaded." : "Your documents were uploaded.");
+      finalizing = true;
+      render();
+      showLoading(status, "Completing submission…");
+      let result;
+      const contact = Object.fromEntries(contactInputs.map(input => [input.name, input.value.trim()]));
+      try {
+        result = await post("complete", { "Content-Type": "application/json" }, JSON.stringify({
+          ...contact,
+          confirmationTicket,
+          files: allFiles.map(item => item.ticket),
+        }));
+      } catch (error) {
+        const reason = error.name === "TimeoutError" || error instanceof TypeError
+          ? "The connection was interrupted. Please retry to complete your submission."
+          : error.message;
+        setStatus(reason, true);
+        return;
+      }
+      if (form.isConnected) {
+        const success = document.querySelector("#upload-success-template");
+        content.replaceChildren(success.content.cloneNode(true));
+        if (preview) content.querySelector("#success-message").textContent = "Sample submission complete. No files were sent.";
+        const confirmation = content.querySelector("#confirmation-message");
+        confirmation.hidden = false;
+        confirmation.textContent = preview
+          ? `A confirmation email would be sent to ${contact.email}.`
+          : result.confirmationSent
+            ? `A confirmation email has been sent to ${contact.email}.`
+            : "We could not confirm that a confirmation email was sent.";
+        content.querySelector("#spam-reminder").hidden = !preview && !result.confirmationSent;
+        document.title = "Documents submitted - TDWG";
+        content.querySelector("#success-title").focus();
+      }
     } finally {
       uploading = false;
-      render();
+      if (form.isConnected) render();
     }
   });
 
